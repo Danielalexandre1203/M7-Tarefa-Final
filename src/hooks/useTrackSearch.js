@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { searchTracks } from '../api/deezer';
 import { getCachedSearch, setCachedSearch } from '../utils/cache';
 import { humanizeError, isAbortError } from '../utils/http';
+import { hasPendingSimulation } from '../utils/devSimulation';
 
 const IDLE = { status: 'idle', items: [], total: 0, query: '', error: null, fetchedAt: null, fromCache: false };
 
@@ -32,7 +33,7 @@ export function useTrackSearch() {
       return;
     }
 
-    if (!force) {
+    if (!force && !hasPendingSimulation()) {
       const cached = getCachedSearch(query);
       if (cached) {
         setState({

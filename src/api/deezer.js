@@ -1,6 +1,6 @@
 import { API_BASE, REQUEST_TIMEOUT_MS, SEARCH_LIMIT } from '../config';
 import { ApiError, HttpError, TimeoutError, fetchJson } from '../utils/http';
-import { takeSimulation } from '../utils/devSimulation';
+import { hasPendingSimulation, takeSimulation } from '../utils/devSimulation';
 
 /**
  * Camada de acesso à API da Deezer (contrato API ↔ UI).
@@ -67,7 +67,15 @@ function checkApiError(payload) {
   throw new ApiError(Number(error.code), error.type, error.message);
 }
 
-function applyDevSimulation(url) {
+/**
+ * Falha simulada (só em dev, ver utils/devSimulation.js).
+ * Espera um pouco para se ver o estado "loading" e só consome a simulação se o pedido
+ * não tiver sido cancelado entretanto (o StrictMode monta os componentes duas vezes em dev).
+ */
+async function applyDevSimulation(url, signal) {
+  if (!hasPendingSimulation()) return;
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  if (signal?.aborted) throw new DOMException('Pedido cancelado', 'AbortError');
   const mode = takeSimulation();
   if (mode === 'erro') throw new HttpError(503, 'Service Unavailable (simulado)', url);
   if (mode === 'timeout') throw new TimeoutError(REQUEST_TIMEOUT_MS);
@@ -83,7 +91,7 @@ export async function searchTracks(query, { signal } = {}) {
   const params = new URLSearchParams({ q: query, index: '0', limit: String(SEARCH_LIMIT) });
   const url = `${API_BASE}/search?${params}`;
 
-  applyDevSimulation(url);
+  await applyDevSimulation(url, signal);
 
   const { notFound, data } = await fetchJson(url, { signal });
   if (notFound || checkApiError(data)) return { items: [], total: 0 };

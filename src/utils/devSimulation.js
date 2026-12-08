@@ -20,3 +20,6 @@ export function takeSimulation() {
   pending = null;
   return mode;
 }
+
+/** Há uma falha simulada pendente? (nesse caso a cache é ignorada para a falha acontecer mesmo) */
+export const hasPendingSimulation = () => pending !== null;
