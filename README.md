@@ -138,6 +138,7 @@ Ou seja, a app pede `http://localhost:5173/api/search?q=...` e é o servidor do 
 
 - **A app tem de ser aberta através de `npm run dev`** (ou `npm run preview`). Abrir o `index.html` diretamente ou servir a pasta `dist/` com outro servidor não funciona, porque não existe proxy.
 - O mesmo proxy está ativo em `npm run preview` (para testar o build: `npm run build && npm run preview` → <http://localhost:4173>).
+- **Publicar online (opcional):** o `vercel.json` faz no Vercel o mesmo que o proxy do Vite (`/api/*` → `https://api.deezer.com/*`), por isso a app também funciona depois de publicada.
 - A base da API pode ser alterada com a variável de ambiente `VITE_API_BASE` (ex.: para um backend-proxy em produção).
 
 ### Simular erros para a demonstração (só em dev)
