@@ -73,7 +73,7 @@ export default function SearchForm({ value, onChange, onSubmit, busy }) {
       <p id="search-hint" className={showError ? 'search__hint search__hint--error' : 'search__hint'}>
         {showError
           ? message
-          : `Pesquisa automática ${DEBOUNCE_MS} ms depois de parares de escrever · Enter pesquisa de imediato.`}
+          : `Pesquisa automática ${DEBOUNCE_MS} ms depois de parares de escrever · Enter pesquisa de imediato · Vazio mostra o top da Deezer.`}
       </p>
     </form>
   );

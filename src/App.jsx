@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import SearchForm from './components/SearchForm';
+import ArtistChips from './components/ArtistChips';
 import Toolbar from './components/Toolbar';
 import StatusMessage from './components/StatusMessage';
 import TrackList, { TrackListSkeleton } from './components/TrackList';
@@ -15,8 +16,9 @@ import { STORAGE_KEYS } from './utils/storage';
 import { isValidQuery, oneOf, validateMaxMinutes } from './utils/validation';
 import { DEBOUNCE_MS, EXPLICIT_FILTERS, PAGE_SIZES, QUERY_MAX, SORT_FIELDS, SORT_ORDERS } from './config';
 
+// Na primeira visita a app abre logo com músicas de The Weeknd.
 const DEFAULT_PREFS = {
-  query: '',
+  query: 'The Weeknd',
   explicit: 'all',
   maxMinutes: '',
   sortField: 'rank',
@@ -56,7 +58,11 @@ export default function App() {
 
   useEffect(() => {
     const q = debouncedQuery.trim();
-    if (q === '' || !isValidQuery(q)) {
+    if (q === '') {
+      search(''); // pesquisa vazia → top atual da Deezer
+      return;
+    }
+    if (!isValidQuery(q)) {
       reset();
       return;
     }
@@ -90,6 +96,15 @@ export default function App() {
     [filtered, prefs.sortField, prefs.sortOrder],
   );
   const pageData = useMemo(() => paginate(sorted, page, prefs.pageSize), [sorted, page, prefs.pageSize]);
+
+  // Atalho de artista: pesquisa imediata (sem esperar pelo debounce).
+  const pickArtist = useCallback(
+    (name) => {
+      updatePrefs({ query: name, view: 'results' });
+      search(name);
+    },
+    [search, updatePrefs],
+  );
 
   const resetFilters = useCallback(() => updatePrefs({ explicit: 'all', maxMinutes: '' }), [updatePrefs]);
 
@@ -131,6 +146,7 @@ export default function App() {
           onSubmit={handleSubmit}
           busy={result.status === 'loading'}
         />
+        <ArtistChips current={prefs.query} onPick={pickArtist} />
       </header>
 
       <main className="main" id="resultados">
@@ -141,7 +157,7 @@ export default function App() {
             aria-pressed={!showingFavorites}
             onClick={() => updatePrefs({ view: 'results' })}
           >
-            Resultados{result.items.length > 0 && ` (${formatNumber(result.items.length)})`}
+            {result.query || result.status === 'idle' ? 'Resultados' : 'Top Deezer'}{result.items.length > 0 && ` (${formatNumber(result.items.length)})`}
           </button>
           <button
             type="button"
@@ -208,7 +224,7 @@ export default function App() {
               isFavorite={isFavorite}
               onToggleFavorite={toggleFavorite}
               onOpenDetails={setSelected}
-              label={showingFavorites ? 'Músicas favoritas' : `Resultados para ${result.query}`}
+              label={showingFavorites ? 'Músicas favoritas' : result.query ? `Resultados para ${result.query}` : 'Top Deezer'}
             />
             <Pagination
               page={pageData.page}
@@ -245,9 +261,10 @@ function buildStatusText({ view, showingFavorites, prefs, result, pageData, filt
     case 'idle':
       return prefs.query.trim() ? '' : 'Pronto para pesquisar.';
     case 'loading':
-      return `A pesquisar «${result.query}»…`;
+      return result.query ? `A pesquisar «${result.query}»…` : 'A carregar o top da Deezer…';
     case 'empty':
-      return showingFavorites ? 'Sem favoritos guardados.' : `Sem resultados para «${result.query}».`;
+      if (showingFavorites) return 'Sem favoritos guardados.';
+      return result.query ? `Sem resultados para «${result.query}».` : 'O top da Deezer está vazio neste momento.';
     case 'filtered-empty':
       return `0 de ${formatNumber(source.length)} músicas correspondem aos filtros.`;
     case 'list': {
@@ -255,6 +272,7 @@ function buildStatusText({ view, showingFavorites, prefs, result, pageData, filt
       const filteredNote = filtered.length !== source.length ? ` (filtradas de ${formatNumber(source.length)})` : '';
       if (showingFavorites) return `${range} favoritos${filteredNote}.`;
       const when = result.fetchedAt ? ` · obtido às ${formatTime(result.fetchedAt)}${result.fromCache ? ' (cache)' : ''}` : '';
+      if (!result.query) return `${range} músicas${filteredNote} do top da Deezer${when}.`;
       return `${range} músicas${filteredNote} para «${result.query}» · ${formatNumber(result.total)} na Deezer${when}.`;
     }
     default:

@@ -214,6 +214,38 @@ p {
   font-weight: 600;
 }
 
+/* ---------- Atalhos de artistas ---------- */
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.chip {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--accent-strong);
+}
+
+.chip.is-active {
+  background: linear-gradient(135deg, var(--accent), #ff4fa3);
+  border-color: transparent;
+}
+
 /* ---------- Separadores ---------- */
 .tabs {
   display: flex;
@@ -365,6 +397,7 @@ p {
 
 .card__cover {
   display: block;
+  transition: transform 0.25s ease;
   width: 100%;
   height: auto;
   aspect-ratio: 1;
@@ -434,6 +467,10 @@ p {
   min-height: 38px;
   padding: 0.35rem 0.6rem;
   font-size: 0.9rem;
+}
+
+.card:hover .card__cover {
+  transform: scale(1.04);
 }
 
 /* ---------- Badges ---------- */
