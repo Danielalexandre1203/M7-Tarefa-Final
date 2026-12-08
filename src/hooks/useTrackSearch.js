@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { searchTracks } from '../api/deezer';
+import { getTopTracks, searchTracks } from '../api/deezer';
 import { getCachedSearch, setCachedSearch } from '../utils/cache';
 import { humanizeError, isAbortError } from '../utils/http';
 import { hasPendingSimulation } from '../utils/devSimulation';
+
+const TOP_KEY = '__top__';
 
 const IDLE = { status: 'idle', items: [], total: 0, query: '', error: null, fetchedAt: null, fromCache: false };
 
@@ -13,28 +15,24 @@ const IDLE = { status: 'idle', items: [], total: 0, query: '', error: null, fetc
  *   por isso uma resposta antiga nunca substitui uma mais recente.
  * - Se o termo for igual ao último pesquisado, não repete o pedido
  *   (evita o pedido duplicado quando se carrega Enter e o debounce dispara a seguir).
+ * - Termo vazio carrega o top da Deezer (GET /chart/0/tracks).
  * - `retry()` força o pedido sem passar pela cache.
  */
 export function useTrackSearch() {
   const [state, setState] = useState(IDLE);
   const controllerRef = useRef(null);
-  const lastQueryRef = useRef('');
+  const lastQueryRef = useRef(null); // null = ainda nada pedido
 
   const search = useCallback(async (rawQuery, { force = false } = {}) => {
     const query = rawQuery.trim();
-    if (!force && query.toLowerCase() === lastQueryRef.current.toLowerCase()) return;
+    if (!force && lastQueryRef.current !== null && query.toLowerCase() === lastQueryRef.current.toLowerCase()) return;
 
     lastQueryRef.current = query;
     controllerRef.current?.abort();
     controllerRef.current = null;
 
-    if (!query) {
-      setState(IDLE);
-      return;
-    }
-
     if (!force && !hasPendingSimulation()) {
-      const cached = getCachedSearch(query);
+      const cached = getCachedSearch(query || TOP_KEY);
       if (cached) {
         setState({
           status: cached.items.length ? 'success' : 'empty',
@@ -54,10 +52,13 @@ export function useTrackSearch() {
     setState((prev) => ({ ...prev, status: 'loading', query, error: null }));
 
     try {
-      const result = await searchTracks(query, { signal: controller.signal });
+      // Termo vazio → top atual da Deezer; caso contrário → pesquisa.
+      const result = query
+        ? await searchTracks(query, { signal: controller.signal })
+        : await getTopTracks({ signal: controller.signal });
       if (controller.signal.aborted) return;
 
-      setCachedSearch(query, result);
+      setCachedSearch(query || TOP_KEY, result);
       setState({
         status: result.items.length ? 'success' : 'empty',
         items: result.items,
@@ -76,12 +77,12 @@ export function useTrackSearch() {
     }
   }, []);
 
-  const retry = useCallback(() => search(lastQueryRef.current, { force: true }), [search]);
+  const retry = useCallback(() => search(lastQueryRef.current ?? '', { force: true }), [search]);
 
   const reset = useCallback(() => {
     controllerRef.current?.abort();
     controllerRef.current = null;
-    lastQueryRef.current = '';
+    lastQueryRef.current = null;
     setState(IDLE);
   }, []);
 
@@ -90,7 +91,7 @@ export function useTrackSearch() {
   useEffect(
     () => () => {
       controllerRef.current?.abort();
-      lastQueryRef.current = '';
+      lastQueryRef.current = null;
     },
     [],
   );

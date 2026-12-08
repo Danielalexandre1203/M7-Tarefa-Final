@@ -8,6 +8,7 @@ import { hasPendingSimulation, takeSimulation } from '../utils/devSimulation';
  *
  * Endpoints usados:
  *   GET /search?q={termo}&index=0&limit=100   → coleção { data: Track[], total, next? }
+ *   GET /chart/0/tracks?limit=100             → coleção { data: Track[], total } (top atual da Deezer)
  *   GET /track/{id}                           → item Track (com release_date, bpm, …)
  *
  * Erros: a Deezer pode responder 200 com { error: { type, message, code } }.
@@ -46,8 +47,8 @@ export function normalizeTrack(raw) {
     titleFull: asText(raw.title),
     artist: asText(raw.artist?.name),                                // string
     album: asText(raw.album?.title),                                 // string
-    cover: asUrl(raw.album?.cover_medium) || asUrl(raw.album?.cover), // imagem/URL
-    coverBig: asUrl(raw.album?.cover_big) || asUrl(raw.album?.cover_medium),
+    cover: asUrl(raw.album?.cover_big) || asUrl(raw.album?.cover_medium) || asUrl(raw.album?.cover), // imagem/URL (500×500, nítida em ecrãs retina)
+    coverBig: asUrl(raw.album?.cover_xl) || asUrl(raw.album?.cover_big) || asUrl(raw.album?.cover_medium),
     duration: asNumber(raw.duration),                                // número (segundos)
     rank: asNumber(raw.rank),                                        // número (popularidade)
     explicit: raw.explicit_lyrics === true,                          // booleano
@@ -93,6 +94,21 @@ export async function searchTracks(query, { signal } = {}) {
 
   await applyDevSimulation(url, signal);
 
+  return fetchTrackCollection(url, signal);
+}
+
+/**
+ * Top de músicas do momento na Deezer (mostrado quando a pesquisa está vazia).
+ * @returns {Promise<{ items: object[], total: number }>}
+ */
+export async function getTopTracks({ signal } = {}) {
+  const url = `${API_BASE}/chart/0/tracks?limit=${SEARCH_LIMIT}`;
+  await applyDevSimulation(url, signal);
+  return fetchTrackCollection(url, signal);
+}
+
+/** GET de uma coleção de músicas: trata 404/erros, normaliza e remove duplicados. */
+async function fetchTrackCollection(url, signal) {
   const { notFound, data } = await fetchJson(url, { signal });
   if (notFound || checkApiError(data)) return { items: [], total: 0 };
 
