@@ -9,7 +9,7 @@ SPA em **React + Vite** que pesquisa músicas na **API pública da Deezer**, com
 ## 1. API escolhida
 
 **Deezer API** — pública, sem chave, sem autenticação para pesquisa.
-Documentação: <https://developers.deezer.com/api> · Pesquisa: <https://developers.deezer.com/api/search> · Track: <https://developers.deezer.com/api/track>
+Documentação: <https://developers.deezer.com/api> · Chart: <https://developers.deezer.com/api/chart> · Pesquisa: <https://developers.deezer.com/api/search> · Track: <https://developers.deezer.com/api/track>
 
 A Deezer **não envia cabeçalhos CORS**, por isso em desenvolvimento os pedidos passam pelo **proxy do Vite** (ver secção 4).
 
@@ -18,6 +18,7 @@ A Deezer **não envia cabeçalhos CORS**, por isso em desenvolvimento os pedidos
 | Método | Endpoint (na app)            | Endpoint real (Deezer)                          | Uso                                                       |
 | ------ | ---------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
 | GET    | `/api/search?q=&index=0&limit=100` | `https://api.deezer.com/search?q=&index=0&limit=100` | Pesquisa de músicas (coleção)                    |
+| GET    | `/api/chart/0/tracks?limit=100` | `https://api.deezer.com/chart/0/tracks?limit=100` | Top atual da Deezer (mostrado quando a pesquisa está vazia) |
 | GET    | `/api/track/{id}`            | `https://api.deezer.com/track/{id}`             | Detalhe de uma música (data de lançamento, BPM, n.º faixa) |
 
 ---
@@ -91,7 +92,7 @@ A Deezer **não envia cabeçalhos CORS**, por isso em desenvolvimento os pedidos
 | Título | `title_short` (ou `title`) | **String** | `formatText` → fallback **"—"** |
 | Artista | `artist.name` | String | fallback "—" |
 | Álbum | `album.title` | String | fallback "—" |
-| Capa | `album.cover_medium` / `cover_big` | **Imagem/URL** | `alt` descritivo ("Capa do álbum X de Y") + imagem de fallback se faltar/falhar |
+| Capa | `album.cover_big` (500×500) / `cover_xl` no detalhe | **Imagem/URL** | `alt` descritivo ("Capa do álbum X de Y") + imagem de fallback se faltar/falhar |
 | Duração | `duration` (segundos) | **Número** | `m:ss` (ex.: 3:44) + texto para leitores de ecrã |
 | Popularidade | `rank` | Número | `toLocaleString('pt-PT')` (ex.: 875 342) |
 | Explícito | `explicit_lyrics` | **Booleano** | badge **✔ Explícito** / **✖ Não explícito** |
@@ -103,6 +104,12 @@ A Deezer **não envia cabeçalhos CORS**, por isso em desenvolvimento os pedidos
 | Total na Deezer | `total` | Número | `toLocaleString('pt-PT')` |
 
 ---
+
+### Página inicial
+
+- Na primeira visita a app abre logo com uma pesquisa por **The Weeknd**.
+- Por baixo da pesquisa há **atalhos de artistas** (The Weeknd, Lana Del Rey, Travis Scott, Drake, SZA, …) que pesquisam com um clique (`src/components/ArtistChips.jsx`).
+- **🔥 Top Deezer** (ou apagar a pesquisa) mostra o top atual da Deezer.
 
 ## 4. Como correr em desenvolvimento
 
@@ -205,6 +212,7 @@ Toda a persistência está no **`localStorage`** do browser, com o prefixo `m7-d
     │   └── deezer.js       # endpoints + normalização (contrato API ↔ UI)
     ├── components/
     │   ├── SearchForm.jsx
+    │   ├── ArtistChips.jsx
     │   ├── Toolbar.jsx
     │   ├── StatusMessage.jsx
     │   ├── TrackList.jsx / TrackCard.jsx / CoverImage.jsx / ExplicitBadge.jsx
