@@ -8,7 +8,7 @@ const FORBIDDEN_CHARS = /[<>{}\\]/;
  */
 export function validateQuery(raw) {
   const q = (raw ?? '').trim();
-  if (q.length === 0) return 'Escreve o nome de uma música ou artista.';
+  if (q.length === 0) return ''; // vazio é válido: mostra o top da Deezer
   if (q.length < QUERY_MIN) return `Escreve pelo menos ${QUERY_MIN} caracteres.`;
   if (q.length > QUERY_MAX) return `Usa no máximo ${QUERY_MAX} caracteres.`;
   if (FORBIDDEN_CHARS.test(q)) return 'A pesquisa não pode conter os caracteres < > { } \\';

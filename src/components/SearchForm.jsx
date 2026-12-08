@@ -6,7 +6,7 @@ import { validateQuery } from '../utils/validation';
  * Caixa de pesquisa.
  * - Escrever → o App pesquisa com debounce (~400 ms).
  * - Enter (submit) → valida com reportValidity() e pesquisa imediatamente.
- * Validação: HTML5 (required, minLength, maxLength) + setCustomValidity com mensagens em pt-PT.
+ * Validação: HTML5 (minLength, maxLength) + setCustomValidity com mensagens em pt-PT.
  */
 export default function SearchForm({ value, onChange, onSubmit, busy }) {
   const inputRef = useRef(null);
@@ -53,7 +53,6 @@ export default function SearchForm({ value, onChange, onSubmit, busy }) {
           placeholder="ex.: Amália, Daft Punk, Billie Eilish…"
           value={value}
           onChange={handleChange}
-          required
           minLength={QUERY_MIN}
           maxLength={QUERY_MAX}
           autoComplete="off"
