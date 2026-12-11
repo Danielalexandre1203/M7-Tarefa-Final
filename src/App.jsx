@@ -190,7 +190,7 @@ export default function App() {
 
         {view === 'idle' && (
           <div className="placeholder">
-            <p>Começa por escrever o nome de uma música, artista ou álbum.</p>
+            <p>Escreve pelo menos 2 caracteres para pesquisar, ou apaga a pesquisa para veres o top da Deezer.</p>
           </div>
         )}
 
@@ -259,7 +259,7 @@ export default function App() {
 function buildStatusText({ view, showingFavorites, prefs, result, pageData, filtered, source }) {
   switch (view) {
     case 'idle':
-      return prefs.query.trim() ? '' : 'Pronto para pesquisar.';
+      return 'À espera de um termo de pesquisa válido.';
     case 'loading':
       return result.query ? `A pesquisar «${result.query}»…` : 'A carregar o top da Deezer…';
     case 'empty':
